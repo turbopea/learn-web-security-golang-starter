@@ -31,12 +31,29 @@ func (logger *Logger) Close() error {
 	return logger.file.Close()
 }
 
+var sensitiveFields = map[string]struct{}{
+	"sessionId":   {},
+	"resetToken":  {},
+	"secret":      {},
+	"resetLink":   {},
+	"adminNotes":  {},
+	"storagePath": {},
+}
+
 func (logger *Logger) Event(eventName string, fields map[string]any) error {
+	redacted := make(map[string]any, len(fields))
+	for name, value := range fields {
+		if _, sensitive := sensitiveFields[name]; sensitive {
+			redacted[name] = "[REDACTED]"
+			continue
+		}
+		redacted[name] = value
+	}
 	record := map[string]any{
 		"timestamp": logger.now().UTC().Format("2006-01-02T15:04:05.000Z"),
 		"event":     eventName,
 	}
-	maps.Copy(record, fields)
+	maps.Copy(record, redacted)
 
 	logger.mutex.Lock()
 	defer logger.mutex.Unlock()
