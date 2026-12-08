@@ -38,7 +38,7 @@ type Config struct {
 	MaxPublicProductResults    int
 	ActiveEncryptionKeyVersion string
 	EncryptionKeys             map[string][32]byte
-	DownloadSigningKey         string
+	DownloadSigningKey         [32]byte
 }
 
 type AttackerLabConfig struct {
@@ -126,7 +126,7 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 		MaxPublicProductResults:    MaxPublicProductResults,
 		ActiveEncryptionKeyVersion: activeEncryptionKeyVersion,
 		EncryptionKeys:             encryptionKeys,
-		DownloadSigningKey:         downloadSigningKey,
+		DownloadSigningKey:         [32]byte(decoded),
 	}, nil
 }
 

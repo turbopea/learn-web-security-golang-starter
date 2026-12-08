@@ -49,7 +49,7 @@ type Options struct {
 	FixtureDirectory        string
 	TemplateDirectory       string
 	PublicDirectory         string
-	DownloadSigningKey      string
+	DownloadSigningKey      [32]byte
 }
 
 type Application struct {
@@ -100,7 +100,7 @@ func New(database *sql.DB, logger *logging.Logger, options Options) (*Applicatio
 		logger,
 		unboundedPublicProductResults,
 	)
-	var downloadSigningKey [32]byte
+	downloadSigningKey := options.DownloadSigningKey
 
 	uploadHandler := uploads.NewHandler(
 		accountStore,
