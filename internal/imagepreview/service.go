@@ -41,11 +41,21 @@ type Service struct {
 }
 
 func NewService() *Service {
-	return &Service{client: http.DefaultClient}
+	return &Service{client: &http.Client{
+		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			TLSHandshakeTimeout:   5 * time.Second,
+			ResponseHeaderTimeout: 5 * time.Second,
+			Proxy:                 nil,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}}
 }
 
 func (service *Service) Fetch(ctx context.Context, rawURL string, maxBytes int64) (Result, error) {
-	requestedURL, valid := allowedURL(rawURL)
+	requestedURL, valid, err := allowedURL(rawURL)
 	if !valid {
 		return Result{}, &Error{Message: "Use an absolute HTTP or HTTPS URL."}
 	}
@@ -97,15 +107,16 @@ func (service *Service) Fetch(ctx context.Context, rawURL string, maxBytes int64
 	}, nil
 }
 
-func allowedURL(rawURL string) (*url.URL, bool) {
+func allowedURL(rawURL string) (*url.URL, bool, error) {
 	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return nil, false
+	if err != nil || parsed.Host == "" || parsed.Scheme != "https" || parsed.Host != "storage.googleapis.com" || parsed.User != nil {
+
+		return nil, false, &Error{Message: "Use an HTTPS URL from an allowed image host."}
 	}
 	if parsed.Path == "" {
 		parsed.Path = "/"
 	}
-	return parsed, true
+	return parsed, true, nil
 }
 
 func declaredContentLength(value string) (float64, bool) {
